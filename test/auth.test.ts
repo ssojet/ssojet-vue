@@ -400,6 +400,14 @@ describe('login and logout', () => {
     expect(url.searchParams.get('prompt')).toBe('login')
   })
 
+  it('keeps connection_id and login_hint from params when the options are not set', async () => {
+    const { result, onRedirect } = await signedIn()
+    result.login({ params: { connection_id: 'p_conn', login_hint: 'p@acme.com' } })
+    const url = new URL(onRedirect.mock.calls[0]![0], 'https://app.example')
+    expect(url.searchParams.get('connection_id')).toBe('p_conn')
+    expect(url.searchParams.get('login_hint')).toBe('p@acme.com')
+  })
+
   it('params cannot override returnTo, connection_id or login_hint', async () => {
     const { result, onRedirect } = await signedIn()
     result.login({

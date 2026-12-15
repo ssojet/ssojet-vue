@@ -1,0 +1,100 @@
+{
+  "name": "@ssojet/vue",
+  "version": "0.0.0",
+  "description": "Vue 3 composables and components for SSOJet: add enterprise SSO login to a Vue app in minutes.",
+  "keywords": [
+    "vue",
+    "vue3",
+    "composables",
+    "vue-router",
+    "sso",
+    "saml",
+    "oidc",
+    "openid-connect",
+    "authentication",
+    "enterprise-sso",
+    "ssojet"
+  ],
+  "homepage": "https://github.com/ssojet/ssojet-vue#readme",
+  "bugs": {
+    "url": "https://github.com/ssojet/ssojet-vue/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ssojet/ssojet-vue.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "SSOJet",
+    "url": "https://ssojet.com"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.24.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:package": "publint && attw --pack . --profile node16",
+    "check:cjs": "node -e \"const m=require('./dist/index.cjs');if(typeof m.createSSOJet!=='function'||typeof m.useAuth!=='function'||typeof m.createAuthGuard!=='function')process.exit(1)\"",
+    "check:esm": "node scripts/check-esm.mjs",
+    "check:size": "node scripts/check-size.mjs",
+    "check:no-server": "node scripts/check-no-server.mjs"
+  },
+  "peerDependencies": {
+    "vue": "^3.3.0",
+    "vue-router": "^4.1.0 || ^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vue-router": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@biomejs/biome": "2.6.10",
+    "@hono/node-server": "^1.19.19",
+    "@ssojet/hono": "0.2.0",
+    "@vue/test-utils": "^2.6.0",
+    "hono": "^4.13.27",
+    "jsdom": "^26.1.0",
+    "publint": "0.3.25",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  }
+}

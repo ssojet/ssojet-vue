@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} / ${{ matrix.deps }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+        deps: [vue 3.5 + vue-router 4]
+        include:
+          # The oldest Vue the peer range allows, with a router that supports it.
+          - node: 24
+            deps: vue 3.3 + vue-router 4.2
+            install: vue@~3.3.0 vue-router@~4.2.0
+          - node: 24
+            deps: vue 3.5 + vue-router 5
+            install: vue-router@^5
+    steps:
+      - uses: actions/checkout@v7
+      # Version comes from "packageManager" in package.json. Do not also set `version:` here.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Use ${{ matrix.deps }}
+        if: matrix.install
+        run: pnpm add -D ${{ matrix.install }}
+      - run: pnpm check
+      # The typed `$ssojet` global needs Vue 3.5 types; everything else is the same.
+      - run: pnpm typecheck
+        if: ${{ !startsWith(matrix.deps, 'vue 3.3') }}
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm check:cjs
+      - run: pnpm check:esm
+      - run: pnpm check:size
+      - run: pnpm check:no-server
+      - name: Check package exports (publint, attw)
+        if: matrix.node == 24 && !matrix.install
+        run: pnpm check:package

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/ssojet/ssojet-vue/compare/vue-v0.1.0...vue-v0.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep connection_id and login_hint passed in params ([a11e801](https://github.com/ssojet/ssojet-vue/commit/a11e8017a921108a11ab91284dad3183f4fbb4c4))
+* keep connection_id and login_hint passed in params ([c54edee](https://github.com/ssojet/ssojet-vue/commit/c54edeed6df79f2e6e788ec65da64c037ac729fe))
+
 ## 0.1.0 (2026-12-15)
 
 

@@ -1,7 +1,8 @@
-import { computed, defineComponent, h, type PropType, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, mergeProps, type PropType, shallowRef, watch } from 'vue'
 import { useAuth } from './auth.js'
 import { clearAutoLogin, isLoginLoopDetected, markAutoLogin } from './loop.js'
 import type { LoginOptions } from './types.js'
+import { checkLogoutMethod, type LogoutMethod, safeReturnTo } from './url.js'
 
 /** Renders its default slot only once the user is known to be signed in. */
 export const SignedIn = defineComponent({
@@ -49,16 +50,36 @@ export const SignInButton = defineComponent({
 /**
  * A `<button>` that logs out. The default slot defaults to "Log out".
  * Every other attribute (`class`, `disabled`, ...) goes on the button.
+ *
+ * With `method="post"` (or the `logoutMethod: 'post'` option) it is a submit
+ * button inside a `<form method="post">`, so it works before the page's
+ * JavaScript has loaded.
  */
 export const SignOutButton = defineComponent({
   name: 'SignOutButton',
+  // Attributes go on the button, also when it is inside a form.
+  inheritAttrs: false,
   props: {
     returnTo: { type: String, default: undefined },
+    method: { type: String as PropType<LogoutMethod>, default: undefined },
   },
-  setup(props, { slots }) {
-    const { logout } = useAuth()
-    const onClick = () => logout(props.returnTo !== undefined ? { returnTo: props.returnTo } : {})
-    return () => h('button', { type: 'button', onClick }, slots.default?.() ?? 'Log out')
+  setup(props, { slots, attrs }) {
+    const auth = useAuth()
+    const onClick = () =>
+      auth.logout({
+        ...(props.returnTo !== undefined ? { returnTo: props.returnTo } : {}),
+        ...(props.method !== undefined ? { method: props.method } : {}),
+      })
+    return () => {
+      const label = slots.default?.() ?? 'Log out'
+      if (checkLogoutMethod(props.method ?? auth.logoutMethod ?? 'get') === 'get') {
+        return h('button', mergeProps({ type: 'button', onClick }, attrs), label)
+      }
+      return h('form', { method: 'post', action: `${auth.baseUrl}/auth/logout` }, [
+        h('input', { type: 'hidden', name: 'returnTo', value: safeReturnTo(props.returnTo, '/') }),
+        h('button', mergeProps(attrs, { type: 'submit' }), label),
+      ])
+    }
   },
 })
 

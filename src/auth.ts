@@ -23,7 +23,14 @@ import type {
   SSOJetOptions,
   SSOJetUser,
 } from './types.js'
-import { buildUrl, currentPath, normalizeBaseUrl, safeReturnTo } from './url.js'
+import {
+  buildUrl,
+  checkLogoutMethod,
+  currentPath,
+  normalizeBaseUrl,
+  postLogout,
+  safeReturnTo,
+} from './url.js'
 
 const FOCUS_THROTTLE_MS = 5_000
 /** setTimeout overflows past ~24.8 days; re-check at least daily anyway. */
@@ -51,6 +58,7 @@ function createController(options: SSOJetOptions): Controller {
   // A bad baseUrl is a programming error: fail loudly at setup rather than
   // navigate the window somewhere unexpected later.
   const baseUrl = normalizeBaseUrl(options.baseUrl)
+  const logoutMethod = checkLogoutMethod(options.logoutMethod ?? 'get')
 
   const session: ShallowRef<SessionResponse | null> = shallowRef(null)
   const loading = shallowRef(true)
@@ -152,6 +160,7 @@ function createController(options: SSOJetOptions): Controller {
     isLoading: computed(() => loading.value),
     error: computed(() => lastError.value),
     baseUrl,
+    logoutMethod,
     refresh,
     whenReady() {
       start()
@@ -171,7 +180,10 @@ function createController(options: SSOJetOptions): Controller {
       // State is left as it is: the navigation ends the session and leaves the
       // page. Clearing the user here first would make <ProtectedRoute> or the
       // route guard see "signed out" and start a login that overrides this logout.
-      navigate(buildUrl(baseUrl, '/auth/logout', { returnTo: safeReturnTo(opts.returnTo, '/') }))
+      const returnTo = safeReturnTo(opts.returnTo, '/')
+      if (checkLogoutMethod(opts.method ?? logoutMethod) === 'get') {
+        navigate(buildUrl(baseUrl, '/auth/logout', { returnTo }))
+      } else postLogout(baseUrl, returnTo)
     },
   }
   return { auth, start, stop }

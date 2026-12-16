@@ -74,3 +74,39 @@ function hasControlChar(s: string): boolean {
   }
   return false
 }
+
+/**
+ * How `logout()` reaches the backend's `/auth/logout`:
+ * - `'get'`: navigate to it. Works with every SSOJet backend adapter.
+ * - `'post'`: submit a form to it, which a cross-site page cannot forge.
+ *   Needs a backend adapter that accepts `POST /auth/logout`.
+ */
+export type LogoutMethod = 'get' | 'post'
+
+/** Returns `'get'` or `'post'`; anything else is a programming error. */
+export function checkLogoutMethod(method: unknown): LogoutMethod {
+  if (method === 'get' || method === 'post') return method
+  throw new SSOJetVueError('invalid_config', 'logoutMethod must be "get" or "post"')
+}
+
+/**
+ * Logs out with a POST: builds a hidden form, adds it to the page and submits
+ * it. A form submission is a top-level navigation, so the browser follows the
+ * backend's redirect and sends `Origin` and `Sec-Fetch-Site`, which the
+ * backend checks against CSRF. Returns false, doing nothing, without a document.
+ */
+export function postLogout(baseUrl: string, returnTo: string): boolean {
+  if (typeof document === 'undefined' || !document.body) return false
+  // target _self, like window.location.assign: never a new tab, whatever <base target> says.
+  const form = Object.assign(document.createElement('form'), {
+    method: 'post',
+    action: `${baseUrl}/auth/logout`,
+    target: '_self',
+    hidden: true,
+  })
+  const input = document.createElement('input')
+  form.append(Object.assign(input, { type: 'hidden', name: 'returnTo', value: returnTo }))
+  document.body.append(form)
+  form.submit()
+  return true
+}

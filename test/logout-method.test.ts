@@ -212,17 +212,45 @@ describe('per-call method', () => {
   })
 })
 
-describe('invalid methods fail loudly', () => {
+describe('an invalid logoutMethod option fails loudly', () => {
   it('in the options', () => {
     expect(() => createSSOJet({ logoutMethod: 'POST' as never })).toThrow(SSOJetVueError)
   })
+})
 
-  it('per call, without navigating', () => {
+describe('backward compatibility: unknown per-call methods are ignored, as before', () => {
+  it('logout({ method }) with another value navigates like a plain logout()', () => {
     const onRedirect = vi.fn()
-    expect(() => createSSOJet({ onRedirect }).logout({ method: 'delete' as never })).toThrow(
-      /logoutMethod must be/,
-    )
-    expect(onRedirect).not.toHaveBeenCalled()
+    const ssojet = createSSOJet({ onRedirect })
+    for (const method of ['POST', 'delete', '', null, 1]) {
+      ssojet.logout({ method: method as never, returnTo: '/bye' })
+    }
+    expect(onRedirect.mock.calls).toEqual(Array(5).fill(['/auth/logout?returnTo=%2Fbye']))
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('<SignOutButton method> with another value is still a <button> attribute', async () => {
+    expect(await ssr(() => h(SignOutButton, { method: 'POST', class: 'btn' } as never))).toBe(
+      '<button type="button" method="POST" class="btn">Log out</button>',
+    )
+    const { wrapper, onRedirect } = await client(() =>
+      h(SignOutButton, { returnTo: '/bye', method: 'dialog' } as never),
+    )
+    expect(wrapper.html()).toBe('<button type="button" method="dialog">Log out</button>')
+    await wrapper.get('button').trigger('click')
+    expect(onRedirect.mock.calls).toEqual([['/auth/logout?returnTo=%2Fbye']])
+    expect(submit).not.toHaveBeenCalled()
+  })
+})
+
+describe('unknown per-call methods with a post client', () => {
+  it('fall back to post', async () => {
+    createSSOJet({ logoutMethod: 'post' }).logout({ method: 'GET' as never })
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(
+      await ssr(() => h(SignOutButton, { method: 'x' } as never), { logoutMethod: 'post' }),
+    ).toBe(
+      '<form method="post" action="/auth/logout"><input type="hidden" name="returnTo" value="/"><button method="x" type="submit">Log out</button></form>',
+    )
   })
 })

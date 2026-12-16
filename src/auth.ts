@@ -28,6 +28,7 @@ import {
   checkLogoutMethod,
   currentPath,
   normalizeBaseUrl,
+  pickLogoutMethod,
   postLogout,
   safeReturnTo,
 } from './url.js'
@@ -181,7 +182,7 @@ function createController(options: SSOJetOptions): Controller {
       // page. Clearing the user here first would make <ProtectedRoute> or the
       // route guard see "signed out" and start a login that overrides this logout.
       const returnTo = safeReturnTo(opts.returnTo, '/')
-      if (checkLogoutMethod(opts.method ?? logoutMethod) === 'get') {
+      if (pickLogoutMethod(opts.method, logoutMethod) === 'get') {
         navigate(buildUrl(baseUrl, '/auth/logout', { returnTo }))
       } else postLogout(baseUrl, returnTo)
     },

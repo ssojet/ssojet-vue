@@ -2,7 +2,7 @@ import { computed, defineComponent, h, mergeProps, type PropType, shallowRef, wa
 import { useAuth } from './auth.js'
 import { clearAutoLogin, isLoginLoopDetected, markAutoLogin } from './loop.js'
 import type { LoginOptions } from './types.js'
-import { checkLogoutMethod, type LogoutMethod, safeReturnTo } from './url.js'
+import { isLogoutMethod, safeReturnTo } from './url.js'
 
 /** Renders its default slot only once the user is known to be signed in. */
 export const SignedIn = defineComponent({
@@ -61,23 +61,33 @@ export const SignOutButton = defineComponent({
   inheritAttrs: false,
   props: {
     returnTo: { type: String, default: undefined },
-    method: { type: String as PropType<LogoutMethod>, default: undefined },
   },
   setup(props, { slots, attrs }) {
     const auth = useAuth()
-    const onClick = () =>
+    // `method` stays an attribute, as in earlier releases, unless it is 'get'
+    // or 'post': then it picks how to log out and is not rendered.
+    const picked = () => (isLogoutMethod(attrs.method) ? attrs.method : undefined)
+    const onClick = () => {
+      const method = picked()
       auth.logout({
         ...(props.returnTo !== undefined ? { returnTo: props.returnTo } : {}),
-        ...(props.method !== undefined ? { method: props.method } : {}),
+        ...(method !== undefined ? { method } : {}),
       })
+    }
     return () => {
       const label = slots.default?.() ?? 'Log out'
-      if (checkLogoutMethod(props.method ?? auth.logoutMethod ?? 'get') === 'get') {
-        return h('button', mergeProps({ type: 'button', onClick }, attrs), label)
+      const method = picked()
+      let rest = attrs
+      if (method !== undefined) {
+        const { method: _, ...others } = attrs
+        rest = others
+      }
+      if ((method ?? auth.logoutMethod ?? 'get') === 'get') {
+        return h('button', mergeProps({ type: 'button', onClick }, rest), label)
       }
       return h('form', { method: 'post', action: `${auth.baseUrl}/auth/logout` }, [
         h('input', { type: 'hidden', name: 'returnTo', value: safeReturnTo(props.returnTo, '/') }),
-        h('button', mergeProps(attrs, { type: 'submit' }), label),
+        h('button', mergeProps(rest, { type: 'submit' }), label),
       ])
     }
   },

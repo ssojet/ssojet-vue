@@ -94,6 +94,29 @@ describe('server-side rendering (no window, no document)', () => {
     expect(isLoginLoopDetected()).toBe(false)
   })
 
+  it("a 'post' logout() does nothing on the server, and does not navigate instead", async () => {
+    const { createSSOJet } = await import('../src/index.js')
+    const onRedirect = vi.fn()
+    const ssojet = createSSOJet({ onRedirect, logoutMethod: 'post' })
+    expect(() => ssojet.logout()).not.toThrow()
+    expect(() => createSSOJet({ onRedirect }).logout({ method: 'post' })).not.toThrow()
+    expect(onRedirect).not.toHaveBeenCalled()
+  })
+
+  it('<SignOutButton> server-renders in both modes', async () => {
+    const { createSSOJet, SignOutButton } = await import('../src/index.js')
+    const render = (logoutMethod: 'get' | 'post') =>
+      renderToString(
+        createSSRApp(defineComponent({ render: () => h(SignOutButton, { returnTo: '/bye' }) })).use(
+          createSSOJet({ logoutMethod }),
+        ),
+      )
+    expect(await render('get')).toBe('<button type="button">Log out</button>')
+    expect(await render('post')).toBe(
+      '<form method="post" action="/auth/logout"><input type="hidden" name="returnTo" value="/bye"><button type="submit">Log out</button></form>',
+    )
+  })
+
   it('login() with onRedirect falls back to / for the current page on the server', async () => {
     const { createSSOJet } = await import('../src/index.js')
     const onRedirect = vi.fn()

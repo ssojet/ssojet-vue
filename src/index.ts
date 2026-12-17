@@ -24,3 +24,4 @@ export type {
   SSOJetOptions,
   SSOJetUser,
 } from './types.js'
+export type { LogoutMethod } from './url.js'

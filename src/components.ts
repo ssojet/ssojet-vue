@@ -1,7 +1,8 @@
-import { computed, defineComponent, h, type PropType, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, mergeProps, type PropType, shallowRef, watch } from 'vue'
 import { useAuth } from './auth.js'
 import { clearAutoLogin, isLoginLoopDetected, markAutoLogin } from './loop.js'
 import type { LoginOptions } from './types.js'
+import { isLogoutMethod, safeReturnTo } from './url.js'
 
 /** Renders its default slot only once the user is known to be signed in. */
 export const SignedIn = defineComponent({
@@ -49,16 +50,46 @@ export const SignInButton = defineComponent({
 /**
  * A `<button>` that logs out. The default slot defaults to "Log out".
  * Every other attribute (`class`, `disabled`, ...) goes on the button.
+ *
+ * With `method="post"` (or the `logoutMethod: 'post'` option) it is a submit
+ * button inside a `<form method="post">`, so it works before the page's
+ * JavaScript has loaded.
  */
 export const SignOutButton = defineComponent({
   name: 'SignOutButton',
+  // Attributes go on the button, also when it is inside a form.
+  inheritAttrs: false,
   props: {
     returnTo: { type: String, default: undefined },
   },
-  setup(props, { slots }) {
-    const { logout } = useAuth()
-    const onClick = () => logout(props.returnTo !== undefined ? { returnTo: props.returnTo } : {})
-    return () => h('button', { type: 'button', onClick }, slots.default?.() ?? 'Log out')
+  setup(props, { slots, attrs }) {
+    const auth = useAuth()
+    // `method` stays an attribute, as in earlier releases, unless it is 'get'
+    // or 'post': then it picks how to log out and is not rendered.
+    const picked = () => (isLogoutMethod(attrs.method) ? attrs.method : undefined)
+    const onClick = () => {
+      const method = picked()
+      auth.logout({
+        ...(props.returnTo !== undefined ? { returnTo: props.returnTo } : {}),
+        ...(method !== undefined ? { method } : {}),
+      })
+    }
+    return () => {
+      const label = slots.default?.() ?? 'Log out'
+      const method = picked()
+      let rest = attrs
+      if (method !== undefined) {
+        const { method: _, ...others } = attrs
+        rest = others
+      }
+      if ((method ?? auth.logoutMethod ?? 'get') === 'get') {
+        return h('button', mergeProps({ type: 'button', onClick }, rest), label)
+      }
+      return h('form', { method: 'post', action: `${auth.baseUrl}/auth/logout` }, [
+        h('input', { type: 'hidden', name: 'returnTo', value: safeReturnTo(props.returnTo, '/') }),
+        h('button', mergeProps(rest, { type: 'submit' }), label),
+      ])
+    }
   },
 })
 

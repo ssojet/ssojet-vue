@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/ssojet/ssojet-vue/compare/vue-v0.1.1...vue-v0.2.0) (2026-12-17)
+
+
+### Features
+
+* opt-in POST logout with logoutMethod ([#5](https://github.com/ssojet/ssojet-vue/issues/5)) ([2c676fb](https://github.com/ssojet/ssojet-vue/commit/2c676fb697297ef36e93cd353145503e8854e6e9))
+
 ## [0.1.1](https://github.com/ssojet/ssojet-vue/compare/vue-v0.1.0...vue-v0.1.1) (2026-12-15)
 
 
